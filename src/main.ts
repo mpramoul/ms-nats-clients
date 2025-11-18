@@ -1,9 +1,16 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
+import { MicroserviceOptions, RpcException, Transport } from '@nestjs/microservices';
+import { RpcValidationFilter } from './config/rpc-exception.filter';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule,{
+    transport: Transport.NATS,
+    options: {
+      servers: ['nats://localhost:4222'],
+    }
+  });
 
   //Added code---------------------------------------
   app.useGlobalPipes(
@@ -11,6 +18,16 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      exceptionFactory: (errors) => {
+        return new RpcException({
+          statuscode: 400,
+          message: 'Validation failed',
+          errors: errors.map(err => ({
+            property: err.property,
+            constraints: err.constraints,
+          })),
+        });
+      },
     })
   );
 
@@ -18,7 +35,8 @@ async function bootstrap() {
     transform: true, // Muy importante para que class-transformer convierta tipos
   }));
   //--------------------------------------------------
-
-  await app.listen(process.env.PORT ?? 3000);
+  app.useGlobalFilters(new RpcValidationFilter())
+  //--------------------------------------------------
+  await app.listen();
 }
 bootstrap();
