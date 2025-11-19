@@ -35,7 +35,7 @@ async function bootstrap() {
     transform: true, // Muy importante para que class-transformer convierta tipos
   }));
   //--------------------------------------------------
-  app.useGlobalFilters(new RpcValidationFilter())
+  app.useGlobalFilters(new RpcValidationFilter());
   //--------------------------------------------------
   await app.listen();
 }

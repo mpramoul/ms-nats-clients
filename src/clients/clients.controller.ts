@@ -1,34 +1,37 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseInterceptors } from '@nestjs/common';
 import { ClientsService } from './clients.service';
 import { CreateClientDto } from './dto/create-client.dto';
 import { UpdateClientDto } from './dto/update-client.dto';
+import { MessagePattern, Payload } from '@nestjs/microservices';
+import { AuthInterceptor } from 'src/config/auth.interceptor';
 
 @Controller('clients')
+@UseInterceptors(AuthInterceptor)
 export class ClientsController {
   constructor(private readonly clientsService: ClientsService) {}
 
-  @Post()
-  create(@Body() createClientDto: CreateClientDto) {
+  @MessagePattern({cmd:'register_client'})
+  create(@Payload() createClientDto: CreateClientDto) {
     return this.clientsService.create(createClientDto);
   }
 
-  @Get()
-  findAll() {
-    return this.clientsService.findAll();
+  @MessagePattern({cmd:'find_clients'})
+  findAll(@Payload() data: any) {
+    return this.clientsService.findAll(data.search);
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.clientsService.findOne(+id);
+  @MessagePattern({cmd:'find_client'})
+  findOne(@Payload() data:any) {
+    return this.clientsService.findOne(+data.client_id);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateClientDto: UpdateClientDto) {
-    return this.clientsService.update(+id, updateClientDto);
+  @MessagePattern({cmd:'update_client'})
+  update(@Payload() updateClientDto: UpdateClientDto) {
+    return this.clientsService.update(updateClientDto);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.clientsService.remove(+id);
+  @MessagePattern({cmd:'delete_client'})
+  remove(@Payload() data:any) {
+    return this.clientsService.remove(+data.client_id);
   }
 }
